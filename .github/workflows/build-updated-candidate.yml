@@ -1,0 +1,100 @@
+name: Build updated FreeTube APK candidate
+
+on:
+  push:
+    branches: [updated-apk-candidate]
+    paths:
+      - FreeTube-updated-CI-candidate.zip
+      - .github/workflows/build-updated-candidate.yml
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/updated-apk-candidate'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: candidate
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check for uploaded source
+        id: source
+        working-directory: .
+        shell: bash
+        run: |
+          if test -f FreeTube-updated-CI-candidate.zip; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Upload FreeTube-updated-CI-candidate.zip to this branch to start the build."
+          fi
+      - name: Extract source
+        if: steps.source.outputs.ready == 'true'
+        working-directory: .
+        run: |
+          python3 - <<'PY'
+          import pathlib, zipfile, stat
+          target = pathlib.Path("candidate").resolve()
+          target.mkdir()
+          with zipfile.ZipFile("FreeTube-updated-CI-candidate.zip") as z:
+              if sum(i.file_size for i in z.infolist()) > 100 * 1024 * 1024:
+                  raise ValueError("Unexpectedly large source archive")
+              for item in z.infolist():
+                  path = (target / item.filename).resolve()
+                  if not path.is_relative_to(target) or stat.S_ISLNK(item.external_attr >> 16):
+                      raise ValueError("Unsafe archive entry")
+              z.extractall(target)
+          assert (target / "package.json").is_file()
+          assert (target / "src/App.tsx").is_file()
+          PY
+      - uses: actions/setup-node@v4
+        if: steps.source.outputs.ready == 'true'
+        with:
+          node-version: '20'
+      - uses: actions/setup-java@v4
+        if: steps.source.outputs.ready == 'true'
+        with:
+          java-version: '21'
+          distribution: temurin
+      - name: Install dependencies and compile web app
+        if: steps.source.outputs.ready == 'true'
+        run: |
+          npm install
+          npm run build
+      - name: Generate Android wrapper
+        if: steps.source.outputs.ready == 'true'
+        run: |
+          npm install @capacitor/core @capacitor/cli @capacitor/android
+          npx cap init "FreeTube" "com.vidhur.freetube" --web-dir=dist
+          npx cap add android
+          npx cap sync android
+      - name: Apply known Kotlin dependency fix
+        if: steps.source.outputs.ready == 'true'
+        run: |
+          cat << 'EOF' >> android/app/build.gradle
+
+          configurations.all {
+              resolutionStrategy {
+                  force 'org.jetbrains.kotlin:kotlin-stdlib:1.8.22'
+                  force 'org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.8.22'
+                  force 'org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.8.22'
+              }
+          }
+          EOF
+      - name: Build debug APK
+        if: steps.source.outputs.ready == 'true'
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug --max-workers=2 --no-daemon
+      - name: Upload updated APK
+        if: steps.source.outputs.ready == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: freetube-updated-debug-apk
+          path: candidate/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
