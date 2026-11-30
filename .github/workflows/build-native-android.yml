@@ -5,6 +5,7 @@ on:
     branches: [native-android]
     paths:
       - FreeTube-native-android.zip
+      - scripts/native-functional-fixes.py
       - .github/workflows/build-native-android.yml
 
 permissions:
@@ -49,6 +50,9 @@ jobs:
               assert (target / path).is_file(), path
           assert not (target / "package.json").exists(), "Expected native-only project"
           PY
+      - name: Apply native functional fixes
+        if: steps.source.outputs.ready == 'true'
+        run: python3 scripts/native-functional-fixes.py native-project
       - uses: actions/setup-java@v4
         if: steps.source.outputs.ready == 'true'
         with:
