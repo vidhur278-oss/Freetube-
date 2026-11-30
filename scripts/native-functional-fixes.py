@@ -240,7 +240,6 @@ replace(main, '''                directStreams = state.player.directStreams,
                 error = state.downloadError,
                 onRetry = { viewModel.setDownloadModalVideo(dlVideo) },
                 onDismiss''')
-replace(main, 'onCopyLink = { viewModel.showToast("Link copied to clipboard") }', 'onCopyLink = { v -> copyVideoLinkToClipboard(context, v); viewModel.showToast("Link copied to clipboard") }', 5)
 replace(sheet, '    audioStreams: List<StreamCandidate>,\n    onDismiss: () -> Unit,', '''    audioStreams: List<StreamCandidate>,
     isLoading: Boolean,
     error: String?,
@@ -279,7 +278,7 @@ replace(helper, '''            val ext = if (isAudioOnly) "m4a" else "mp4"
             val filename = "${safeName}_${suffix}_${System.currentTimeMillis()}.$ext"
             val folder = if (isAudioOnly) Environment.DIRECTORY_MUSIC else Environment.DIRECTORY_MOVIES''')
 replace(helper, '.setTitle("$safeName.$ext")', '.setTitle(filename)')
-replace(helper, '.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, "$safeName.$ext")', '.setDestinationInExternalPublicDir(folder, "FreeTube/$filename")\n                .allowScanningByMediaScanner()')
+replace(helper, '.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, "$safeName.$ext")', '.setDestinationInExternalPublicDir(folder, "FreeTube/$filename")')
 replace(vm, '            isAudioOnly = stream.isAudioOnly\n        )', '            isAudioOnly = stream.isAudioOnly,\n            mimeType = stream.mimeType,\n            quality = stream.quality\n        )')
 replace(vm, '            showToast("Download started in Android Downloads")', '            showToast(if (stream.isAudioOnly) "Downloading to Music/FreeTube" else "Downloading to Movies/FreeTube. Gallery will show it after completion.")')
 print("Applied targeted native functional fixes.")
