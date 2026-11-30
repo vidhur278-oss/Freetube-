@@ -1,0 +1,6 @@
+{
+  "name": "FreeTube",
+  "description": "Modern, privacy-focused video client with responsive mobile playback, cross-channel episode availability discovery, and local watch duration insights.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

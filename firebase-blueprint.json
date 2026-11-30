@@ -1,0 +1,610 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private root user profile document for an authenticated FreeTube account.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID matching the document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name shown in the user's own profile.",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "photoURL": {
+          "type": "string",
+          "description": "Profile avatar URL.",
+          "minLength": 0,
+          "maxLength": 512
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was last updated."
+        }
+      },
+      "required": ["uid", "displayName", "photoURL", "createdAt", "updatedAt"]
+    },
+    "UserPreferences": {
+      "title": "UserPreferences",
+      "description": "Cloud-synced playback, privacy, YouTube embed history sync, theme, and wellbeing settings.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "theme": {
+          "type": "string",
+          "enum": ["dark", "light", "oled"]
+        },
+        "defaultQuality": {
+          "type": "string",
+          "enum": ["1080p", "720p", "480p", "Auto"]
+        },
+        "autoPlayNext": {
+          "type": "boolean"
+        },
+        "sponsorBlockEnabled": {
+          "type": "boolean"
+        },
+        "sponsorCategories": {
+          "type": "object",
+          "description": "Map of SponsorBlock category booleans (sponsor, intro, outro, selfpromo, interaction)."
+        },
+        "streamEngine": {
+          "type": "string",
+          "enum": ["youtube", "invidious", "piped"]
+        },
+        "invidiousInstance": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "pipedInstance": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "hideComments": {
+          "type": "boolean"
+        },
+        "hideRelated": {
+          "type": "boolean"
+        },
+        "hideDislikes": {
+          "type": "boolean"
+        },
+        "hideViews": {
+          "type": "boolean"
+        },
+        "saveHistory": {
+          "type": "boolean"
+        },
+        "syncYouTubeHistory": {
+          "type": "boolean",
+          "description": "When true, uses standard youtube.com embed so watched videos sync into the browser's YouTube Watch History."
+        },
+        "subscriptionGroups": {
+          "type": "array",
+          "description": "Bounded list of user-defined subscription group labels (max 30)."
+        },
+        "breakReminderMinutes": {
+          "type": "number",
+          "description": "Break reminder interval in minutes (0 means off)."
+        },
+        "bedtimeReminderEnabled": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "theme",
+        "defaultQuality",
+        "autoPlayNext",
+        "sponsorBlockEnabled",
+        "sponsorCategories",
+        "streamEngine",
+        "invidiousInstance",
+        "pipedInstance",
+        "hideComments",
+        "hideRelated",
+        "hideDislikes",
+        "hideViews",
+        "saveHistory",
+        "syncYouTubeHistory",
+        "subscriptionGroups",
+        "breakReminderMinutes",
+        "bedtimeReminderEnabled",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "HistoryEntry": {
+      "title": "HistoryEntry",
+      "description": "A watched video entry with progress percentage and last watched timestamp.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "videoId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "channelId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "channelTitle": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "channelAvatar": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "subscriberCount": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "duration": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "durationSeconds": {
+          "type": "number"
+        },
+        "views": {
+          "type": "number"
+        },
+        "likes": {
+          "type": "number"
+        },
+        "publishedAt": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "thumbnail": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "videoUrl": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "category": {
+          "type": "string",
+          "enum": ["All", "Trending", "Comedy", "Movies", "Lifestyle", "Music", "News", "Tech", "Gaming"]
+        },
+        "watchedProgress": {
+          "type": "number"
+        },
+        "watchedAt": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "videoId",
+        "title",
+        "channelId",
+        "channelTitle",
+        "channelAvatar",
+        "subscriberCount",
+        "duration",
+        "durationSeconds",
+        "views",
+        "likes",
+        "publishedAt",
+        "thumbnail",
+        "videoUrl",
+        "description",
+        "category",
+        "watchedProgress",
+        "watchedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SavedVideoEntry": {
+      "title": "SavedVideoEntry",
+      "description": "A liked, Watch Later, or playlist-referenced video snapshot persisted in Firestore.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "videoId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "channelId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "channelTitle": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "channelAvatar": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "subscriberCount": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "duration": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "durationSeconds": {
+          "type": "number"
+        },
+        "views": {
+          "type": "number"
+        },
+        "likes": {
+          "type": "number"
+        },
+        "publishedAt": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "thumbnail": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "videoUrl": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "category": {
+          "type": "string",
+          "enum": ["All", "Trending", "Comedy", "Movies", "Lifestyle", "Music", "News", "Tech", "Gaming"]
+        },
+        "savedAt": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "videoId",
+        "title",
+        "channelId",
+        "channelTitle",
+        "channelAvatar",
+        "subscriberCount",
+        "duration",
+        "durationSeconds",
+        "views",
+        "likes",
+        "publishedAt",
+        "thumbnail",
+        "videoUrl",
+        "description",
+        "category",
+        "savedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserPlaylist": {
+      "title": "UserPlaylist",
+      "description": "Custom or system playlist owned by the user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "playlistId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 150
+        },
+        "thumbnail": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "videoIds": {
+          "type": "array",
+          "description": "Bounded list of YouTube video IDs in this playlist (max 200)."
+        },
+        "videoCount": {
+          "type": "number"
+        },
+        "isSystem": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "playlistId",
+        "title",
+        "thumbnail",
+        "videoIds",
+        "videoCount",
+        "isSystem",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SubscriptionEntry": {
+      "title": "SubscriptionEntry",
+      "description": "A YouTube channel subscription owned by the user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "channelId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "avatar": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "subscriberCount": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "videoCount": {
+          "type": "number"
+        },
+        "verified": {
+          "type": "boolean"
+        },
+        "notificationLevel": {
+          "type": "string",
+          "enum": ["all", "personalized", "none"]
+        },
+        "group": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "channelId",
+        "name",
+        "avatar",
+        "subscriberCount",
+        "videoCount",
+        "verified",
+        "notificationLevel",
+        "group",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WatchDurationDay": {
+      "title": "WatchDurationDay",
+      "description": "Daily watch duration analytics log for a specific local calendar date.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "date": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "minutes": {
+          "type": "number"
+        },
+        "videosCount": {
+          "type": "number"
+        },
+        "topCategory": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "date",
+        "minutes",
+        "videosCount",
+        "topCategory",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AlgorithmProfile": {
+      "title": "AlgorithmProfile",
+      "description": "Cloud-synced personalized recommendation taste profile, explicit feedback signals, and cross-channel series progress tracker.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "storageVersion": {
+          "type": "number",
+          "description": "Schema version of the serialized algorithm profile snapshot (1..10)."
+        },
+        "profileJson": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100000,
+          "description": "Bounded JSON snapshot containing affinities, duration preferences, explicit boosts, tracked series, hidden IDs, and blocked channels."
+        },
+        "seriesCount": {
+          "type": "number",
+          "description": "Number of actively tracked episodic series (0..20)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "storageVersion",
+        "profileJson",
+        "seriesCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Root user profile document strictly private to userId."
+    },
+    "/users/{userId}/preferences/{prefId}": {
+      "schema": { "$ref": "#/entities/UserPreferences" },
+      "description": "User preferences singleton document (prefId = 'settings')."
+    },
+    "/users/{userId}/algorithm/{docId}": {
+      "schema": { "$ref": "#/entities/AlgorithmProfile" },
+      "description": "User's optional cloud-synced recommendation intelligence singleton document (docId = 'profile')."
+    },
+    "/users/{userId}/history/{videoId}": {
+      "schema": { "$ref": "#/entities/HistoryEntry" },
+      "description": "User's cloud-synced YouTube watch history entries."
+    },
+    "/users/{userId}/liked/{videoId}": {
+      "schema": { "$ref": "#/entities/SavedVideoEntry" },
+      "description": "User's cloud-synced liked videos."
+    },
+    "/users/{userId}/watchLater/{videoId}": {
+      "schema": { "$ref": "#/entities/SavedVideoEntry" },
+      "description": "User's cloud-synced Watch Later queue."
+    },
+    "/users/{userId}/savedVideos/{videoId}": {
+      "schema": { "$ref": "#/entities/SavedVideoEntry" },
+      "description": "Video metadata snapshots referenced by the user's custom playlists."
+    },
+    "/users/{userId}/playlists/{playlistId}": {
+      "schema": { "$ref": "#/entities/UserPlaylist" },
+      "description": "User's custom and system playlists."
+    },
+    "/users/{userId}/subscriptions/{channelDocId}": {
+      "schema": { "$ref": "#/entities/SubscriptionEntry" },
+      "description": "User's subscribed YouTube channels and notification/group metadata."
+    },
+    "/users/{userId}/watchDuration/{dateKey}": {
+      "schema": { "$ref": "#/entities/WatchDurationDay" },
+      "description": "Daily watch duration analytics records keyed by YYYY-MM-DD."
+    }
+  }
+}
