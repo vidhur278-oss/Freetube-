@@ -1,0 +1,118 @@
+name: Build FreeTube Native Android APK
+
+on:
+  push:
+    branches: [native-android]
+    paths:
+      - FreeTube-native-android.zip
+      - .github/workflows/build-native-android.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: freetube-native-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  native-apk:
+    if: github.ref == 'refs/heads/native-android'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check native source upload
+        id: source
+        shell: bash
+        run: |
+          if test -f FreeTube-native-android.zip; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Upload FreeTube-native-android.zip to native-android to start the native build."
+          fi
+      - name: Extract native Android source
+        if: steps.source.outputs.ready == 'true'
+        run: |
+          python3 - <<'PY'
+          import pathlib, zipfile, stat
+          target = pathlib.Path("native-project").resolve()
+          target.mkdir()
+          with zipfile.ZipFile("FreeTube-native-android.zip") as z:
+              if sum(i.file_size for i in z.infolist()) > 100 * 1024 * 1024:
+                  raise ValueError("Unexpected archive size")
+              for entry in z.infolist():
+                  if not (target / entry.filename).resolve().is_relative_to(target) or stat.S_ISLNK(entry.external_attr >> 16):
+                      raise ValueError("Unsafe archive entry")
+              z.extractall(target)
+          for path in ("app/build.gradle.kts", "settings.gradle.kts", "app/src/main/AndroidManifest.xml", "app/src/main/java/com/example/MainActivity.kt"):
+              assert (target / path).is_file(), path
+          assert not (target / "package.json").exists(), "Expected native-only project"
+          PY
+      - uses: actions/setup-java@v4
+        if: steps.source.outputs.ready == 'true'
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Set up Android SDK
+        if: steps.source.outputs.ready == 'true'
+        uses: android-actions/setup-android@v3
+      - name: Install project compile SDK
+        if: steps.source.outputs.ready == 'true'
+        run: sdkmanager "platforms;android-36.1"
+      - name: Set up Gradle
+        if: steps.source.outputs.ready == 'true'
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.3.1'
+      - name: Prepare debug signing
+        if: steps.source.outputs.ready == 'true'
+        working-directory: native-project
+        env:
+          DEBUG_KEYSTORE_BASE64: ${{ secrets.NATIVE_DEBUG_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$DEBUG_KEYSTORE_BASE64" ]; then
+            printf '%s' "$DEBUG_KEYSTORE_BASE64" | base64 --decode > debug.keystore
+          else
+            keytool -genkeypair -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+            echo "::notice::Temporary debug signing key generated; configure NATIVE_DEBUG_KEYSTORE_BASE64 for consistent updates."
+          fi
+          keytool -list -keystore debug.keystore -storepass android -alias androiddebugkey
+          cp .env.example .env
+      - name: Compile native Android debug APK
+        if: steps.source.outputs.ready == 'true'
+        working-directory: native-project
+        run: gradle :app:assembleDebug --no-daemon --max-workers=2 --no-configuration-cache --stacktrace
+      - name: Verify APK and package ID
+        if: steps.source.outputs.ready == 'true'
+        working-directory: native-project
+        run: |
+          test -s app/build/outputs/apk/debug/app-debug.apk
+          AAPT="$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort -V | tail -1)"
+          test -n "$AAPT"
+          "$AAPT" dump badging app/build/outputs/apk/debug/app-debug.apk > apk-info.txt
+          grep -F "package: name='com.freetube.app'" apk-info.txt
+          sha256sum app/build/outputs/apk/debug/app-debug.apk > apk-sha256.txt
+      - name: Upload native APK
+        if: steps.source.outputs.ready == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: freetube-native-debug-apk
+          path: |
+            native-project/app/build/outputs/apk/debug/app-debug.apk
+            native-project/apk-info.txt
+            native-project/apk-sha256.txt
+          if-no-files-found: error
+          retention-days: 7
+      - name: Run native unit tests
+        if: steps.source.outputs.ready == 'true'
+        working-directory: native-project
+        run: gradle :app:testDebugUnitTest --no-daemon --max-workers=2 --no-configuration-cache --stacktrace
+      - name: Upload native test reports
+        if: always() && steps.source.outputs.ready == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: freetube-native-test-reports
+          path: native-project/app/build/test-results/testDebugUnitTest/
+          if-no-files-found: ignore
+          retention-days: 7
