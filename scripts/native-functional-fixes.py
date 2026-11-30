@@ -282,3 +282,120 @@ replace(helper, '.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLO
 replace(vm, '            isAudioOnly = stream.isAudioOnly\n        )', '            isAudioOnly = stream.isAudioOnly,\n            mimeType = stream.mimeType,\n            quality = stream.quality\n        )')
 replace(vm, '            showToast("Download started in Android Downloads")', '            showToast(if (stream.isAudioOnly) "Downloading to Music/FreeTube" else "Downloading to Movies/FreeTube. Gallery will show it after completion.")')
 print("Applied targeted native functional fixes.")
+
+
+# Follow-up: passive press animation must not compete with the button's click handler.
+anim = "ui/theme/FreeTubeAnimations.kt"
+replace(anim, "import androidx.compose.foundation.gestures.detectTapGestures", "import androidx.compose.ui.input.pointer.PointerEventPass")
+replace(anim, '''        .pointerInput(Unit) {
+            detectTapGestures(
+                onPress = {
+                    pressed = true
+                    tryAwaitRelease()
+                    pressed = false
+                }
+            )
+        }''', '''        .pointerInput(Unit) {
+            try {
+                awaitPointerEventScope {
+                    while (true) {
+                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                        pressed = event.changes.any { it.pressed }
+                    }
+                }
+            } finally {
+                pressed = false
+            }
+        }''')
+
+# Give tabs the entire width rather than leaving them the space after five icon buttons.
+subscreen = "ui/screens/SubscriptionsScreen.kt"
+replace(subscreen, '''                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    TabRow(
+                        selectedTabIndex = topTab,
+                        modifier = Modifier.weight(1f),
+                        containerColor = Color.Transparent
+                    ) {
+                        Tab(selected = topTab == 0, onClick = { topTab = 0 }, text = { Text("Feed") })
+                        Tab(selected = topTab == 1, onClick = { topTab = 1 }, text = { Text("Collections") })
+                    }
+                    IconButton(onClick = { byChannelLayout = !byChannelLayout }) {''', '''                Column(modifier = Modifier.fillMaxWidth()) {
+                    TabRow(
+                        selectedTabIndex = topTab,
+                        modifier = Modifier.fillMaxWidth(),
+                        containerColor = Color.Transparent
+                    ) {
+                        Tab(selected = topTab == 0, onClick = { topTab = 0 }, text = { Text("Feed") })
+                        Tab(selected = topTab == 1, onClick = { topTab = 1 }, text = { Text("Collections") })
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                    IconButton(onClick = { byChannelLayout = !byChannelLayout }) {''')
+replace(subscreen, '''                        Icon(Icons.Rounded.Settings, "Manage subscriptions")
+                    }
+                }
+            }
+
+            if (state.subscriptions.isEmpty()) {''', '''                        Icon(Icons.Rounded.Settings, "Manage subscriptions")
+                    }
+                    }
+                }
+            }
+
+            if (state.subscriptions.isEmpty() && topTab == 0) {''')
+replace(subscreen, '    onOpenImportExport: () -> Unit,\n    onUpdateSubscription:', '    onOpenImportExport: () -> Unit,\n    onFindChannels: () -> Unit,\n    onUpdateSubscription:')
+replace(subscreen, '''                    Button(onClick = onOpenImportExport, modifier = Modifier.fillMaxWidth()) {
+                        Text("Import OPML / JSON / CSV")
+                    }''', '''                    Button(onClick = onFindChannels, modifier = Modifier.fillMaxWidth()) {
+                        Text("Find Channels")
+                    }
+                    Button(onClick = onOpenImportExport, modifier = Modifier.fillMaxWidth()) {
+                        Text("Import OPML / JSON / CSV")
+                    }''')
+# Find Channels opens a real search input rather than an unfocused empty results page.
+chrome = "ui/components/BrandChrome.kt"
+replace(chrome, "import androidx.compose.runtime.Composable", "import androidx.compose.runtime.Composable\nimport androidx.compose.runtime.LaunchedEffect")
+replace(chrome, "import androidx.compose.ui.focus.onFocusChanged", "import androidx.compose.ui.focus.onFocusChanged\nimport androidx.compose.ui.focus.FocusRequester\nimport androidx.compose.ui.focus.focusRequester\nimport androidx.compose.ui.platform.LocalSoftwareKeyboardController")
+replace(chrome, '''    onOpenProfile: () -> Unit
+) {
+    val extra = LocalFreeTubeColors.current
+    val focusManager = LocalFocusManager.current
+    var searchFocused by remember { mutableStateOf(false) }''', '''    onOpenProfile: () -> Unit,
+    searchFocusRequest: Int = 0
+) {
+    val extra = LocalFreeTubeColors.current
+    val focusManager = LocalFocusManager.current
+    var searchFocused by remember { mutableStateOf(false) }
+    val searchRequester = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    LaunchedEffect(searchFocusRequest) {
+        if (searchFocusRequest > 0) {
+            searchRequester.requestFocus()
+            keyboard?.show()
+        }
+    }''')
+replace(chrome, '''                                    .onFocusChanged { searchFocused = it.isFocused }
+                                    .testTag("header_search_input")''', '''                                    .focusRequester(searchRequester)
+                                    .onFocusChanged { searchFocused = it.isFocused }
+                                    .testTag("header_search_input")''')
+replace(main, '''    var showQuickActionSheet by remember { mutableStateOf(false) }''', '''    var showQuickActionSheet by remember { mutableStateOf(false) }
+    var searchFocusRequest by remember { mutableStateOf(0) }''')
+replace(main, '                                onOpenProfile = { viewModel.navigateTo(AppView.PROFILE) }','                                onOpenProfile = { viewModel.navigateTo(AppView.PROFILE) },\n                                searchFocusRequest = searchFocusRequest')
+replace(main, '''                                        onOpenImportExport = { viewModel.setImportExportModalVisible(true) },
+                                        onUpdateSubscription''', '''                                        onOpenImportExport = { viewModel.setImportExportModalVisible(true) },
+                                        onFindChannels = { viewModel.navigateTo(AppView.CHANNELS) },
+                                        onUpdateSubscription''')
+replace(main, 'onOpenSearch = { viewModel.navigateTo(AppView.SEARCH) }', '''onOpenSearch = {
+                                            viewModel.navigateTo(AppView.SEARCH)
+                                            searchFocusRequest++
+                                        }''')
+# Do not represent a provider failure as a definite voluntary cancellation.
+replace(vm, 'authStatusMessage = "Sign-in cancelled. Stayed in local session."', 'authStatusMessage = "Google sign-in did not complete. If you selected an account, the APK signing certificate may need Firebase registration. You can continue as a guest."')
+print("Applied follow-up touch, subscription layout and sign-in feedback fixes.")
