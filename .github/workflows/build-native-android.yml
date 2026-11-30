@@ -54,12 +54,24 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - name: Set up Android SDK
+      - name: Install project compile SDK using runner tools
         if: steps.source.outputs.ready == 'true'
-        uses: android-actions/setup-android@v3
-      - name: Install project compile SDK
-        if: steps.source.outputs.ready == 'true'
-        run: sdkmanager "platforms;android-36.1"
+        shell: bash
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            SDKMANAGER="$(command -v sdkmanager)"
+          fi
+          test -x "$SDKMANAGER"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          dirname "$SDKMANAGER" >> "$GITHUB_PATH"
+          # sdkmanager exits when done; ignore only the upstream yes SIGPIPE.
+          set +o pipefail
+          yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses
+          set -o pipefail
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platform-tools" "platforms;android-36.1"
       - name: Set up Gradle
         if: steps.source.outputs.ready == 'true'
         uses: gradle/actions/setup-gradle@v4
